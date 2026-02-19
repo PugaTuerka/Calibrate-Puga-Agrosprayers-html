@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calibración Puga Agrosprayers</title>
+    <script src="https://unpkg.com/docx@7.1.0/build/index.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f0f2f6; padding: 20px; color: #31333F; }
+        .container { max-width: 700px; margin: 0 auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+        h1 { color: #0e1117; text-align: center; }
+        h3 { color: #0e1117; font-size: 1.3em; margin-bottom: 15px; border-bottom: 2px solid #ff4b4b; padding-bottom: 5px; }
+        .section { margin-bottom: 30px; background: #fafafa; padding: 15px; border-radius: 8px; border: 1px solid #e0e0e0; }
+        label { display: block; margin-top: 10px; font-weight: 600; font-size: 0.9em; }
+        input, select, textarea { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-family: inherit; }
+        textarea { resize: vertical; min-height: 80px; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 15px; font-size: 1em; }
+        .btn-primary { background-color: #ff4b4b; color: white; }
+        .btn-primary:hover { background-color: #e04343; }
+        .btn-secondary { background-color: #ffffff; border: 2px solid #ff4b4b; color: #ff4b4b; }
+        .btn-secondary:hover { background-color: #fff0f0; }
+        .alert { padding: 15px; border-radius: 5px; margin-top: 15px; font-weight: bold; text-align: center; font-size: 1.2em; }
+        .ok { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .warn { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info-box { background: #e8f4fd; border-left: 5px solid #3498db; padding: 12px; margin: 15px 0; font-size: 1.1em; }
+        .metrics { display: flex; gap: 15px; justify-content: space-between; flex-wrap: wrap; margin-top: 15px; }
+        .metric-input { flex: 1; min-width: 120px; }
+        .metric-result { background: #fff; border: 1px solid #ddd; padding: 15px; border-radius: 8px; flex: 1; text-align: center; min-width: 100px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .metric-result h4 { margin: 0; font-size: 0.85em; color: #666; text-transform: uppercase; }
+        .metric-result p { margin: 10px 0 0 0; font-weight: bold; font-size: 1.4em; color: #0e1117; }
+        ul { list-style: none; padding: 0; }
+        li.cal-item { background: #fff; padding: 12px; margin-bottom: 10px; border-left: 4px solid #3498db; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Calibración Puga Agrosprayers</h1>
+    
+    <div class="section">
+        <h3>📝 Datos de Visita</h3>
+        <label>Fecha: <input type="date" id="fecha"></label>
+        <label>Cliente: <input type="text" id="cliente" value="Diego Puga"></label>
+        <label>Localidad: <input type="text" id="localidad" value="Fundo Pichiquepe - Temuco"></label>
+        <label>Equipo: <input type="text" id="equipo" value="Pulverizador Hardi Commander 4000 L, 24 m"></label>
+        <label>Diagnóstico situación: <textarea id="diagnostico">Equipo ingresa a revisión post-compra, puesta en funcionamiento y corrección de detalles.</textarea></label>
+        <label>Mantenimiento efectuado: <textarea id="mantenimiento">Se realiza una revisión general al equipo, destape y revisión de componentes internos.</textarea></label>
+    </div>
+
+    <div class="section">
+        <h3>⚙️ Nueva Calibración</h3>
+        
+        <label>Tipo de Boquilla:</label>
+        <select id="tipoBoquilla" onchange="actualizarModelos()">
+            <option value="ISO">ISO (Barra)</option>
+            <option value="ATR">ATR (Atomizador)</option>
+        </select>
+
+        <label>Modelo:</label>
+        <select id="modeloBoquilla" onchange="actualizarPresiones()"></select>
+
+        <label>Presión (bar):</label>
+        <select id="presionBoquilla" onchange="calcular()"></select>
+
+        <div class="info-box">
+            📍 Caudal Tabulado: <strong id="qTabulado">0.00</strong> L/min
+        </div>
+
+        <div class="metrics">
+            <div class="metric-input">
+                <label>Tiempo 100m (seg)</label>
+                <input type="number" id="t100" value="32.7" step="0.1" oninput="calcular()">
+            </div>
+            <div class="metric-input">
+                <label>Ancho (m)</label>
+                <input type="number" id="ancho" value="24" oninput="calcular()">
+            </div>
+            <div class="metric-input">
+                <label>Total Boquillas</label>
+                <input type="number" id="totalBoq" value="48" oninput="calcular()">
+            </div>
+        </div>
+        
+        <div class="metrics">
+             <div class="metric-input">
+                <label>Volumen registrado (L)</label>
+                <input type="number" id="volRec" value="1.000" step="0.001" oninput="calcular()">
+            </div>
+            <div class="metric-input">
+                <label>Caudal Medido 1 min (L/min)</label>
+                <input type="number" id="caudalMinuto" value="2.000" step="0.001" oninput="calcular()">
+            </div>
+        </div>
+
+        <h4 style="margin-top: 25px; border-bottom: 1px solid #ccc; padding-bottom: 5px;">📊 Resultados Actuales</h4>
+        <div class="metrics">
+            <div class="metric-result"><h4>Velocidad</h4><p id="resVel">0.0 km/h</p></div>
+            <div class="metric-result"><h4>Vol. a aplicar</h4><p id="resLha">0 L/ha</p></div>
+            <div class="metric-result"><h4>Caudal Medido</h4><p id="resQmin">0.00 L/min</p></div>
+        </div>
+        <div id="alertDesgaste" class="alert ok">Desgaste: 0%</div>
+
+        <button class="btn btn-secondary" onclick="agregarCalibracion()">➕ Añadir a Resultados</button>
+    </div>
+
+    <div class="section">
+        <h3>💡 Observaciones y Recomendaciones</h3>
+        <textarea id="observaciones" style="height: 120px;">Considerar el recambio de boquillas al finalizar la temporada producto del desgaste. Para la bomba, no olvidar el uso a 540 RPM.</textarea>
+    </div>
+
+    <div class="section" style="background: white; border: none; padding: 0;">
+        <h3>📋 Calibraciones Guardadas</h3>
+        <ul id="listaCalibraciones"></ul>
+        <button class="btn btn-primary" onclick="generarWord()">🚀 Generar Informe Word</button>
+    </div>
+</div>
+
+<script>
+    const ISO_DB = {
+        "ISO VERDE 015": {1.5: 0.42, 2.0: 0.49, 2.5: 0.55, 3.0: 0.60, 4.0: 0.69, 5.0: 0.77, 6.0: 0.85, 7.0: 0.92},
+        "ISO AMARILLA 02": {1.5: 0.57, 2.0: 0.65, 2.5: 0.73, 3.0: 0.80, 4.0: 0.92, 5.0: 1.03, 6.0: 1.13, 7.0: 1.22},
+        "ISO LILA 025": {1.5: 0.71, 2.0: 0.82, 2.5: 0.91, 3.0: 1.00, 4.0: 1.15, 5.0: 1.29, 6.0: 1.41, 7.0: 1.53},
+        "ISO AZUL 03": {1.5: 0.85, 2.0: 0.98, 2.5: 1.10, 3.0: 1.20, 4.0: 1.39, 5.0: 1.55, 6.0: 1.70, 7.0: 1.83},
+        "ISO ROJA 04": {1.5: 1.13, 2.0: 1.31, 2.5: 1.46, 3.0: 1.60, 4.0: 1.85, 5.0: 2.07, 6.0: 2.26, 7.0: 2.44},
+        "ISO MARRÓN 05": {1.5: 1.41, 2.0: 1.63, 2.5: 1.83, 3.0: 2.00, 4.0: 2.31, 5.0: 2.58, 6.0: 2.83, 7.0: 3.06}
+    };
+    const ATR_DB = {
+         "ATR BLANCA": {5: 0.27, 6: 0.29, 7: 0.32, 8: 0.34, 9: 0.36, 10: 0.38, 11: 0.39, 12: 0.41, 13: 0.43, 14: 0.44, 15: 0.46, 16: 0.47, 17: 0.48, 18: 0.50, 19: 0.51, 20: 0.52, 21: 0.54, 22: 0.55, 23: 0.56, 24: 0.57, 25: 0.58},
+        "ATR LILA": {5: 0.36, 6: 0.39, 7: 0.42, 8: 0.45, 9: 0.48, 10: 0.50, 11: 0.52, 12: 0.55, 13: 0.57, 14: 0.59, 15: 0.61, 16: 0.63, 17: 0.64, 18: 0.66, 19: 0.68, 20: 0.70, 21: 0.71, 22: 0.73, 23: 0.74, 24: 0.76, 25: 0.77},
+        "ATR MARRON": {5: 0.48, 6: 0.52, 7: 0.56, 8: 0.60, 9: 0.64, 10: 0.67, 11: 0.70, 12: 0.73, 13: 0.76, 14: 0.79, 15: 0.81, 16: 0.84, 17: 0.86, 18: 0.89, 19: 0.91, 20: 0.93, 21: 0.95, 22: 0.98, 23: 1.00, 24: 1.02, 25: 1.04},
+        "ATR AMARILLA": {5: 0.73, 6: 0.80, 7: 0.86, 8: 0.92, 9: 0.97, 10: 1.03, 11: 1.07, 12: 1.12, 13: 1.17, 14: 1.21, 15: 1.25, 16: 1.29, 17: 1.33, 18: 1.37, 19: 1.40, 20: 1.44, 21: 1.48, 22: 1.51, 23: 1.54, 24: 1.58, 25: 1.61},
+        "ATR NARANJA": {5: 0.99, 6: 1.08, 7: 1.17, 8: 1.24, 9: 1.32, 10: 1.39, 11: 1.45, 12: 1.51, 13: 1.57, 14: 1.63, 15: 1.69, 16: 1.74, 17: 1.79, 18: 1.84, 19: 1.89, 20: 1.94, 21: 1.99, 22: 2.03, 23: 2.07, 24: 2.12, 25: 2.16},
+        "ATR ROJA": {5: 1.38, 6: 1.51, 7: 1.62, 8: 1.73, 9: 1.83, 10: 1.92, 11: 2.01, 12: 2.09, 13: 2.17, 14: 2.25, 15: 2.33, 16: 2.40, 17: 2.47, 18: 2.54, 19: 2.60, 20: 2.67, 21: 2.73, 22: 2.79, 23: 2.85, 24: 2.91, 25: 2.97},
+        "ATR GRIS": {5: 1.50, 6: 1.63, 7: 1.76, 8: 1.87, 9: 1.98, 10: 2.08, 11: 2.17, 12: 2.26, 13: 2.35, 14: 2.43, 15: 2.51, 16: 2.59, 17: 2.67, 18: 2.74, 19: 2.81, 20: 2.88, 21: 2.95, 22: 3.01, 23: 3.07, 24: 3.14, 25: 3.20},
+        "ATR VERDE": {5: 1.78, 6: 1.94, 7: 2.09, 8: 2.22, 9: 2.35, 10: 2.47, 11: 2.58, 12: 2.69, 13: 2.79, 14: 2.89, 15: 2.99, 16: 3.08, 17: 3.17, 18: 3.25, 19: 3.34, 20: 3.42, 21: 3.50, 22: 3.57, 23: 3.65, 24: 3.72, 25: 3.80},
+        "ATR NEGRA": {5: 2.00, 6: 2.18, 7: 2.35, 8: 2.50, 9: 2.64, 10: 2.78, 11: 2.90, 12: 3.03, 13: 3.14, 14: 3.26, 15: 3.36, 16: 3.47, 17: 3.57, 18: 3.67, 19: 3.76, 20: 3.85, 21: 3.94, 22: 4.03, 23: 4.12, 24: 4.20, 25: 4.28},
+        "ATR AZUL": {5: 2.45, 6: 2.67, 7: 2.87, 8: 3.06, 9: 3.24, 10: 3.40, 11: 3.56, 12: 3.71, 13: 3.85, 14: 3.99, 15: 4.12, 16: 4.25, 17: 4.37, 18: 4.49, 19: 4.61, 20: 4.72, 21: 4.84, 22: 4.94, 23: 5.05, 24: 5.15, 25: 5.25},
+        "ATR MORADA": {5: 3.05, 6: 3.32, 7: 3.57, 8: 3.81, 9: 4.03, 10: 4.23, 11: 4.43, 12: 4.61, 13: 4.79, 14: 4.96, 15: 5.12, 16: 5.28, 17: 5.43, 18: 5.58, 19: 5.73, 20: 5.87, 21: 6.00, 22: 6.14, 23: 6.27, 24: 6.40, 25: 6.52}
+    };
+
+    let listaCalibraciones = [];
+    document.getElementById('fecha').valueAsDate = new Date();
+
+    function actualizarModelos() {
+        const tipo = document.getElementById('tipoBoquilla').value;
+        const modeloSelect = document.getElementById('modeloBoquilla');
+        modeloSelect.innerHTML = "";
+        const db = tipo === "ISO" ? ISO_DB : ATR_DB;
+        
+        for (let modelo in db) {
+            let option = document.createElement("option");
+            option.value = modelo; option.text = modelo;
+            modeloSelect.appendChild(option);
+        }
+        actualizarPresiones();
+    }
+
+    function actualizarPresiones() {
+        const tipo = document.getElementById('tipoBoquilla').value;
+        const modelo = document.getElementById('modeloBoquilla').value;
+        const presionSelect = document.getElementById('presionBoquilla');
+        presionSelect.innerHTML = "";
+        const db = tipo === "ISO" ? ISO_DB : ATR_DB;
+        
+        const presiones = Object.keys(db[modelo]).sort((a,b) => parseFloat(a) - parseFloat(b));
+        presiones.forEach(p => {
+            let option = document.createElement("option");
+            option.value = p; option.text = p;
+            presionSelect.appendChild(option);
+        });
+        
+        if(presiones.includes("4.0")) presionSelect.value = "4.0"; 
+        else if(presiones.includes("3.0")) presionSelect.value = "3.0"; 
+        else if (presiones.includes("10")) presionSelect.value = "10";
+        
+        calcular();
+    }
+
+    function calcular() {
+        const tipo = document.getElementById('tipoBoquilla').value;
+        const modelo = document.getElementById('modeloBoquilla').value;
+        const presion = document.getElementById('presionBoquilla').value;
+        const db = tipo === "ISO" ? ISO_DB : ATR_DB;
+        
+        const qTabulado = db[modelo][presion];
+        document.getElementById('qTabulado').innerText = qTabulado.toFixed(2);
+
+        const t100 = parseFloat(document.getElementById('t100').value);
+        const ancho = parseFloat(document.getElementById('ancho').value);
+        const totalBoq = parseFloat(document.getElementById('totalBoq').value);
+        const volRec = parseFloat(document.getElementById('volRec').value);
+        const caudalManual = parseFloat(document.getElementById('caudalMinuto').value);
+
+        if(!t100 || !ancho || !totalBoq || !volRec || !caudalManual) return;
+
+        const velocidad = 360 / t100;
+        const lHaReal = (volRec * totalBoq * 10000) / (100 * ancho);
+        const desgaste = ((caudalManual - qTabulado) / qTabulado) * 100;
+
+        document.getElementById('resVel').innerText = velocidad.toFixed(1) + " km/h";
+        document.getElementById('resLha').innerText = Math.round(lHaReal) + " L/ha";
+        document.getElementById('resQmin').innerText = caudalManual.toFixed(2) + " L/min";
+
+        const divDesgaste = document.getElementById('alertDesgaste');
+        divDesgaste.innerText = `Desgaste: ${desgaste.toFixed(1)}%`;
+        divDesgaste.className = "alert " + (desgaste <= 8 ? "ok" : desgaste <= 10 ? "warn" : "danger");
+    }
+
+    function agregarCalibracion() {
+        const cal = {
+            modelo: document.getElementById('modeloBoquilla').value,
+            presion: document.getElementById('presionBoquilla').value,
+            velocidad: document.getElementById('resVel').innerText,
+            l_ha: document.getElementById('resLha').innerText,
+            q_min: document.getElementById('resQmin').innerText,
+            desgaste: document.getElementById('alertDesgaste').innerText,
+            t100: document.getElementById('t100').value,
+            volRec: document.getElementById('volRec').value
+        };
+        listaCalibraciones.push(cal);
+        actualizarLista();
+    }
+
+    function actualizarLista() {
+        const ul = document.getElementById('listaCalibraciones');
+        ul.innerHTML = "";
+        listaCalibraciones.forEach((c, i) => {
+            let li = document.createElement("li");
+            li.className = "cal-item";
+            li.innerHTML = `<strong>Calibración ${i+1}:</strong> ${c.modelo} a ${c.presion} bar | ${c.l_ha} | ${c.desgaste}`;
+            ul.appendChild(li);
+        });
+    }
+
+    // --- GENERACIÓN DE WORD ---
+    function generarWord() {
+        const { Document, Packer, Paragraph, TextRun, Header, AlignmentType, TabStopPosition, TabStopType, Table, TableRow, TableCell, WidthType, BorderStyle } = docx;
+
+        // Formato base para evitar el interlineado gigante y usar Calibri
+        const baseParrafo = { spacing: { after: 0, line: 240 }, font: "Calibri", size: 22 };
+
+        // Convertir la fecha a formato DD/MM/YYYY
+        const fechaRaw = document.getElementById('fecha').value;
+        const [year, month, day] = fechaRaw.split('-');
+        const fechaFormateada = `${day} / ${month} / ${year}`;
+
+        const doc = new Document({
+            styles: {
+                default: {
+                    document: { run: { font: "Calibri", size: 22 } },
+                    paragraph: { spacing: { after: 0, line: 240 } }
+                }
+            },
+            sections: [{
+                properties: {},
+                headers: {
+                    default: new Header({
+                        children: [
+                            new Paragraph({
+                                tabStops: [{ type: TabStopType.RIGHT, position: TabStopPosition.MAX }],
+                                children: [
+                                    new TextRun({ text: "[ LOGO AQUÍ ]", bold: true, size: 24 }),
+                                    new TextRun({ text: "\tA s e s o r í a s  e n  P u l v e r i z a c i ó n", bold: true, color: "5b9bd5", size: 28 })
+                                ],
+                            })
+                        ]
+                    })
+                },
+                children: [
+                    new Paragraph({
+                        children: [new TextRun({ text: "Informe Calibración Pulverizador", size: 28, bold: true })],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 200 }
+                    }),
+                    
+                    new Paragraph({
+                        children: [new TextRun({ text: `Fecha visita: ${fechaFormateada}` })],
+                        alignment: AlignmentType.RIGHT,
+                        spacing: { after: 200 } 
+                    }),
+
+                    // Datos del cliente
+                    new Paragraph({ children: [
+                        new TextRun({ text: "Cliente: \t", bold: true }),
+                        new TextRun({ text: document.getElementById('cliente').value })
+                    ]}),
+                    new Paragraph({ children: [
+                        new TextRun({ text: "Localidad: \t", bold: true }),
+                        new TextRun({ text: document.getElementById('localidad').value })
+                    ]}),
+                    new Paragraph({ children: [
+                        new TextRun({ text: "Equipo: \t", bold: true }),
+                        new TextRun({ text: document.getElementById('equipo').value })
+                    ], spacing: { after: 200 }}), // Enter extra aquí
+
+                    // Diagnóstico
+                    new Paragraph({ children: [new TextRun({ text: "Diagnóstico situación:", bold: true, color: "2E74B5", size: 24 })] }),
+                    new Paragraph({ text: document.getElementById('diagnostico').value, spacing: { after: 200 } }),
+
+                    // Mantenimiento
+                    new Paragraph({ children: [new TextRun({ text: "Mantenimiento efectuado:", bold: true, color: "2E74B5", size: 24 })] }),
+                    new Paragraph({ text: document.getElementById('mantenimiento').value, spacing: { after: 400 } }), // Enter extra aquí
+
+                    // Resultados
+                    new Paragraph({ children: [new TextRun({ text: "Resultados calibración:", bold: true, color: "2E74B5", size: 24 })], spacing: { after: 200 } }),
+                    
+                    ...listaCalibraciones.flatMap((c, i) => {
+                        // Crear filas de la tabla sin bordes
+                        const crearFila = (textoNegrita, textoNormal) => {
+                            return new TableRow({
+                                children: [
+                                    new TableCell({
+                                        children: [new Paragraph({ children: [new TextRun({ text: textoNegrita, bold: true })] })],
+                                        borders: { top: {style: BorderStyle.NONE}, bottom: {style: BorderStyle.NONE}, left: {style: BorderStyle.NONE}, right: {style: BorderStyle.NONE} },
+                                        width: { size: 40, type: WidthType.PERCENTAGE }
+                                    }),
+                                    new TableCell({
+                                        children: [new Paragraph({ text: textoNormal })],
+                                        borders: { top: {style: BorderStyle.NONE}, bottom: {style: BorderStyle.NONE}, left: {style: BorderStyle.NONE}, right: {style: BorderStyle.NONE} },
+                                        width: { size: 60, type: WidthType.PERCENTAGE }
+                                    })
+                                ]
+                            });
+                        };
+
+                        return [
+                            new Paragraph({
+                                children: [new TextRun({ text: `Calibración ${i+1} (${c.l_ha}):`, bold: true, underline: {} })],
+                                spacing: { after: 120 }
+                            }),
+                            new Table({
+                                rows: [
+                                    crearFila("Boquilla a utilizar:", c.modelo),
+                                    crearFila("Presión a utilizar:", c.presion + " bar"),
+                                    crearFila("Velocidad:", c.velocidad),
+                                    crearFila("Tiempo en 100m:", c.t100 + " seg"),
+                                    crearFila("Volumen registrado:", c.volRec + " Litros"),
+                                    crearFila("Volumen aplicado:", c.l_ha),
+                                    crearFila("Caudal medido (1 min):", c.q_min),
+                                    crearFila("Desgaste:", c.desgaste.replace('Desgaste: ', ''))
+                                ],
+                                width: { size: 100, type: WidthType.PERCENTAGE },
+                                // ESTA ES LA PARTE QUE QUITA LAS LÍNEAS:
+                                borders: {
+                                    top: { style: BorderStyle.NONE },
+                                    bottom: { style: BorderStyle.NONE },
+                                    left: { style: BorderStyle.NONE },
+                                    right: { style: BorderStyle.NONE },
+                                    insideHorizontal: { style: BorderStyle.NONE },
+                                    insideVertical: { style: BorderStyle.NONE },
+                                },
+                            }),
+                            new Paragraph({ text: "", spacing: { after: 300 } }) // Espacio entre calibraciones
+                        ];
+                    }),
+
+                    // Observaciones
+                    new Paragraph({ children: [new TextRun({ text: "Observaciones y Recomendaciones:", bold: true, color: "2E74B5", size: 24 })] }),
+                    new Paragraph({ text: document.getElementById('observaciones').value, spacing: { after: 600 } }),
+
+                    // Firma alineada a la derecha
+                    new Paragraph({ text: "Atentamente,", alignment: AlignmentType.RIGHT, spacing: { after: 400 } }),
+                    new Paragraph({ text: "__________________________", alignment: AlignmentType.RIGHT }),
+                    new Paragraph({ text: "Diego Puga Fancelli", bold: true, alignment: AlignmentType.RIGHT }),
+                    new Paragraph({ text: "Ingeniero Agrónomo. Asesor en Pulverización.", alignment: AlignmentType.RIGHT }),
+                    new Paragraph({ text: "+56 9 9943 8167", alignment: AlignmentType.RIGHT }),
+                    new Paragraph({ text: "puga.agrosprayers@gmail.com", alignment: AlignmentType.RIGHT })
+                ]
+            }]
+        });
+
+        Packer.toBlob(doc).then(blob => {
+            saveAs(blob, "Informe_Calibracion_Puga.docx");
+        });
+    }
+
+    actualizarModelos();
+</script>
+
+</body>
+</html>

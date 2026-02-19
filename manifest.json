@@ -1,0 +1,20 @@
+{
+  "name": "Calibración Puga",
+  "short_name": "PugaApp",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ff4b4b",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192/ff4b4b/ffffff?text=PUGA",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512/ff4b4b/ffffff?text=PUGA",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
